@@ -1,41 +1,66 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import PokemonCard from "@/components/PokemonCard";
+import SearchBar from "@/components/SearchBar";
+
 type Pokemon = {
-  name: string;
-  url: string;
+    id: number;
+    name: string;
 };
 
-type PokemonResponse = {
-  results: Pokemon[];
-};
+export default function Home() {
+    const [pokemons, setPokemons] = useState<Pokemon[]>([]);
+    const [search, setSearch] = useState("");
 
-export default async function Home() {
-  const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=100");
-  const data: PokemonResponse = await res.json();
+    useEffect(() => {
+        const chargerPokemons = async () => {
+            try {
+                const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=50");
+                const data: { results: { name: string }[] } = await res.json();
 
-  const liste = [];
+                const liste: Pokemon[] = [];
 
-  for (let i = 0; i < data.results.length; i++) {
-    const id = i + 1;
-    const nom = data.results[i].name;
+                for (let i = 0; i < data.results.length; i++) {
+                    liste.push({ id: i + 1, name: data.results[i].name });
+                }
 
-    liste.push(
-        <div key={id}>
-          <img
-              src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`}
-              alt={nom}
-              width={96}
-              height={96}
-          />
-          <p>{nom}</p>
-        </div>
+                setPokemons(liste);
+            } catch (error) {
+                console.error("Erreur de chargement", error);
+            }
+        };
+
+        chargerPokemons();
+    }, []);
+
+    const results: Pokemon[] = [];
+
+    for (let i = 0; i < pokemons.length; i++) {
+        const p = pokemons[i];
+
+        if (p.name.includes(search.toLowerCase()) || String(p.id) === search) {
+            results.push(p);
+        }
+    }
+
+    const cartes = [];
+
+    for (const p of results) {
+        cartes.push(<PokemonCard key={p.id} id={p.id} name={p.name} />);
+    }
+
+    return (
+        <main className="min-h-screen bg-slate-100 p-8 text-slate-800">
+            <h1 className="mb-6 text-center text-4xl font-bold text-red-500">
+                Pokédex
+            </h1>
+
+            <SearchBar value={search} onChange={setSearch} />
+
+            <div className="mx-auto grid max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                {cartes}
+            </div>
+        </main>
     );
-  }
-
-  return (
-      <main>
-        <h1>100 Pokémon</h1>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          {liste}
-        </div>
-      </main>
-  );
 }
